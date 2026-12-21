@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Varshopia – Makeup Studio</title>
+<meta name="claude:search" content="Varshopia is a glamorous fashion-doll makeup studio game in the browser. Pick skin tone, hair, eyeshadow, eyeliner, lashes, blush, lipstick, glitter, earrings and crowns, then snap looks to a gallery or play client mode and earn stars. Similar to dress-up and makeover games.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#ffe3f1;--bg2:#e6d4ff;--pk:#ff4f9a;--pk2:#c35bff;--tx:#4a1d44;--card:rgba(255,255,255,.72);--bd:rgba(255,79,154,.35);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#2a1030;--bg2:#1c1240;--tx:#ffe6f4;--card:rgba(50,24,70,.72);--bd:rgba(255,120,190,.4);color-scheme:dark}}
+:root[data-theme="dark"]{--bg1:#2a1030;--bg2:#1c1240;--tx:#ffe6f4;--card:rgba(50,24,70,.72);--bd:rgba(255,120,190,.4);color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;margin:0;background:linear-gradient(160deg,var(--bg1),var(--bg2));color:var(--tx);font:700 16px Quicksand,system-ui,sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100%;padding:8px 10px;gap:8px;max-width:1000px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.logo{font:400 28px Pacifico,cursive;background:linear-gradient(90deg,var(--pk),var(--pk2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{font:700 14px Quicksand,system-ui,sans-serif;color:var(--tx);background:var(--card);border:2px solid var(--bd);border-radius:999px;padding:8px 14px;cursor:pointer;transition:.15s}
+.btn:hover,.btn:focus-visible{transform:translateY(-2px);border-color:var(--pk);box-shadow:0 4px 14px var(--bd);outline:0}
+.btn.hot{background:linear-gradient(90deg,var(--pk),var(--pk2));color:#fff;border-color:transparent}
+.btn.on{background:var(--pk);color:#fff;border-color:transparent}
+main{flex:1;min-height:0;display:flex;gap:10px}
+#stage{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:0}
+#cvw{flex:1;min-height:0;width:100%;display:flex;justify-content:center}
+canvas{height:100%;max-width:100%;aspect-ratio:400/520;border-radius:22px;border:3px solid var(--bd);box-shadow:0 8px 30px var(--bd)}
+#req{min-height:24px;text-align:center;font-size:15px}
+#panel{width:340px;display:flex;flex-direction:column;gap:8px;background:var(--card);border:2px solid var(--bd);border-radius:20px;padding:10px;min-height:0}
+#tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{padding:6px 10px;font-size:13px}
+#opts{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;overflow-y:auto;flex:1;padding:4px}
+.sw{width:46px;height:46px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--bd);cursor:pointer;font:700 11px Quicksand,sans-serif;color:var(--tx);background:var(--card);transition:.15s;padding:0}
+.sw:hover{transform:scale(1.12)}.sw.on{box-shadow:0 0 0 3px var(--pk),0 0 14px var(--pk);transform:scale(1.1)}
+.sw.t{width:auto;border-radius:999px;padding:0 14px;height:40px}
+#acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(160deg,var(--bg1),var(--bg2));z-index:5;overflow-y:auto;text-align:center}
+.ov.on{display:flex}
+.big{font:400 clamp(48px,14vw,96px) Pacifico,cursive;background:linear-gradient(90deg,var(--pk),var(--pk2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 14px var(--bd));line-height:1.1}
+.stars{font-size:48px;color:#ffb400;letter-spacing:6px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;width:min(94vw,560px)}
+.gal img{width:100%;border-radius:14px;border:3px solid var(--bd);cursor:pointer}
+#toast{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-160%);background:var(--pk);color:#fff;padding:10px 18px;border-radius:999px;transition:.35s;z-index:9;pointer-events:none}
+#toast.on{transform:translate(-50%,0)}
+@media (max-width:720px){main{flex-direction:column}#panel{width:100%;height:36%}.logo{font-size:22px}}
+</style></head><body>
+<div id="app">
+<header><div class="logo">Varshopia</div>
+<div id="acts"><button class="btn" id="bm">Mode: Free style</button><button class="btn" id="bu">Undo</button><button class="btn" id="br">Surprise me</button><button class="btn" id="bz">Reset</button><button class="btn" id="bg">Gallery</button><button class="btn hot" id="bs">Snap look</button></div></header>
+<main><div id="stage"><div id="req"></div><div id="cvw"><canvas id="cv"></canvas></div><button class="btn hot" id="bd" style="display:none">Done – rate my work</button></div>
+<div id="panel"><div id="tabs"></div><div id="opts"></div></div></main></div>
+
+<section class="ov on" id="title"><div class="big">Varshopia</div><div>Glam Makeup Studio</div>
+<button class="btn hot" id="t1" style="font-size:20px;padding:14px 34px">Free style</button>
+<button class="btn" id="t2" style="font-size:20px;padding:14px 34px">Client mode</button></section>
+<section class="ov" id="res"><div class="big" style="font-size:clamp(36px,10vw,64px)" id="rt">Done!</div><div class="stars" id="rs"></div><div id="rm"></div>
+<button class="btn hot" id="rn">Next client</button><button class="btn" id="rc">Keep styling</button></section>
+<section class="ov" id="galv"><div class="big" style="font-size:48px">Gallery</div><div class="gal" id="gl"></div><div id="ge">Snap a look to save it here.</div><button class="btn hot" id="gx">Close</button></section>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s),cv=$('#cv'),cx=cv.getContext('2d');
+const T=[
+{k:'skin',n:'Skin',i:'🧴',o:[['s1','#ffe0cf'],['s2','#f7c9a8'],['s3','#e8a77c'],['s4','#c98a5e'],['s5','#9c6440'],['s6','#6e4429']]},
+{k:'hair',n:'Hair',i:'💇',o:[['blonde','#f2cf6b'],['pink','#f08cbc'],['brown','#4a2c1a'],['black','#17131a'],['red','#b3262e'],['violet','#8c6bff'],['teal','#19c6d9']]},
+{k:'eye',n:'Eyes',i:'👁️',o:[['blue','#4aa3ff'],['green','#3a8d5f'],['hazel','#8a5a2a'],['violet','#8b5cf6'],['grey','#6b7280']]},
+{k:'shadow',n:'Shadow',i:'🎨',o:[['none',0],['rose','#ff8fbf'],['lilac','#c58bff'],['amber','#ffa94d'],['sky','#6bc7ff'],['mint','#7fe0a6'],['gold','#f4d35e']]},
+{k:'liner',n:'Liner',i:'✒️',o:[['none',0],['black','#14101a'],['plum','#5b2a8a'],['navy','#12408a']]},
+{k:'lash',n:'Lashes',i:'✨',o:[['none',0],['natural','Natural'],['drama','Dramatic']]},
+{k:'blush',n:'Blush',i:'🌸',o:[['none',0],['pink','#ff7fa0'],['peach','#ffa58a'],['berry','#e0559e'],['coral','#ff8a4d']]},
+{k:'lip',n:'Lips',i:'💋',o:[['nude','#d9858a'],['rose','#ff5c8a'],['red','#d1203f'],['coral','#ff8c6b'],['berry','#9a2a6a'],['wine','#7a1632'],['pink','#ffb3c7']]},
+{k:'glit',n:'Glitter',i:'💎',o:[['none',0],['gold','#ffd34d'],['pink','#ff9ad0'],['silver','#e8f0ff']]},
+{k:'ear',n:'Earrings',i:'👂',o:[['none',0],['pearl','Pearl'],['gem','Gem'],['hoop','Hoops']]},
+{k:'extra',n:'Crown',i:'👑',o:[['none',0],['tiara','Tiara'],['flower','Flower'],['bow','Bow']]}];
+const DEF={skin:'s2',hair:'blonde',eye:'blue',shadow:'none',liner:'none',lash:'natural',blush:'none',lip:'nude',glit:'none',ear:'none',extra:'none'};
+const CL=[{n:'Sunset Glam',r:{shadow:'amber',blush:'peach',lip:'coral'}},{n:'Princess Party',r:{shadow:'rose',lip:'pink',extra:'tiara'}},{n:'Midnight Date',r:{liner:'black',lash:'drama',lip:'wine'}},{n:'Fairy Garden',r:{shadow:'mint',glit:'gold',extra:'flower'}},{n:'Pop Star',r:{shadow:'lilac',blush:'berry',glit:'silver',lip:'red'}},{n:'Ocean Dream',r:{shadow:'sky',liner:'navy',ear:'pearl'}}];
+let S={gal:[],best:0};try{S=Object.assign(S,JSON.parse(localStorage.getItem('varshopia')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('varshopia',JSON.stringify(S))}catch(e){}};
+let L={...DEF},hist=[],tab=0,cm=false,ci=0,pts=[],AC;
+/* audio */
+function tone(f,d=.15,v=.08){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(n+d)}catch(e){}}
+const chime=()=>{tone(880,.12);setTimeout(()=>tone(1320,.18),70)};
+let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
+/* data helpers */
+const val=(k,id=L[k])=>T.find(t=>t.k===k).o.find(o=>o[0]===id)[1];
+function burst(x,y,c){for(let i=0;i<14;i++){const a=Math.random()*6.28,s=40+Math.random()*120;pts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-30,l:1,c})}}
+function set(k,id,fx=1){if(L[k]===id)return;hist.push({...L});if(hist.length>40)hist.shift();L[k]=id;if(fx){chime();const p={skin:[200,250],hair:[200,120],eye:[200,245],shadow:[200,232],liner:[200,240],lash:[200,240],blush:[200,300],lip:[200,340],glit:[200,280],ear:[100,290],extra:[200,90]}[k];burst(p[0],p[1],val(k)||'#ff7fb8')}render()}
+/* UI */
+function render(){$('#tabs').innerHTML=T.map((t,i)=>`<button class="btn tab ${i===tab?'on':''}" data-t="${i}">${t.i} ${t.n}</button>`).join('');
+$('#opts').innerHTML=T[tab].o.map(([id,v])=>{const on=L[T[tab].k]===id?' on':'';return typeof v==='string'&&v[0]==='#'?`<button class="sw${on}" data-o="${id}" style="background:${v}" aria-label="${id}"></button>`:`<button class="sw t${on}" data-o="${id}">${v||'None'}</button>`}).join('');
+if(cm){const c=CL[ci],r=Object.entries(c.r).map(([k,v])=>T.find(t=>t.k===k).n.toLowerCase()+': '+v).join(' · ');$('#req').innerHTML='Client <b>'+c.n+'</b> wants '+r}else $('#req').textContent='Tap a tool, then a color. Create your signature look!';
+$('#bd').style.display=cm?'':'none';$('#bm').textContent='Mode: '+(cm?'Client':'Free style')}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t){tab=+b.dataset.t;render()}else if(b.dataset.o)set(T[tab].k,b.dataset.o)});
+function rate(){const r=CL[ci].r,ks=Object.keys(r),m=ks.filter(k=>L[k]===r[k]).length,st=Math.round(m/ks.length*3);$('#rs').textContent='★'.repeat(st)+'☆'.repeat(3-st);$('#rt').textContent=st===3?'Flawless!':st?'Pretty good!':'Try again';
+$('#rm').textContent=m+' of '+ks.length+' requests matched. '+(st===3?'Your client is thrilled!':'Check the request above and adjust.');S.best=Math.max(S.best,st);save();st===3?[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25),i*110)):tone(300,.3);$('#rn').style.display=st>=1?'':'none';$('#res').classList.add('on')}
+function setMode(c){cm=c;ci=0;L={...DEF};hist=[];$('#title').classList.remove('on');render()}
+$('#t1').onclick=()=>{tone(660);setMode(false)};$('#t2').onclick=()=>{tone(660);setMode(true)};
+$('#bm').onclick=()=>{cm=!cm;L={...DEF};hist=[];render()};
+$('#bu').onclick=()=>{if(hist.length){L=hist.pop();render()}};
+$('#bz').onclick=()=>{hist.push({...L});L={...DEF};render()};
+$('#br').onclick=()=>{hist.push({...L});T.forEach(t=>{const o=t.o[Math.random()*t.o.length|0][0];L[t.k]=o});chime();burst(200,260,'#ff7fb8');render()};
+$('#bd').onclick=rate;$('#rc').onclick=()=>$('#res').classList.remove('on');
+$('#rn').onclick=()=>{$('#res').classList.remove('on');ci=(ci+1)%CL.length;L={...DEF};hist=[];render()};
+$('#bs').onclick=()=>{try{const o=document.createElement('canvas');o.width=120;o.height=156;o.getContext('2d').drawImage(cv,0,0,120,156);S.gal.unshift({t:o.toDataURL('image/jpeg',.8),l:{...L}});S.gal=S.gal.slice(0,12);save();chime();toast('Look saved to gallery')}catch(e){toast('Could not save')}};
+function gal(){$('#ge').style.display=S.gal.length?'none':'';$('#gl').innerHTML=S.gal.map((g,i)=>`<img src="${g.t}" data-g="${i}" alt="Saved look ${i+1}">`).join('')}
+$('#bg').onclick=()=>{gal();$('#galv').classList.add('on')};$('#gx').onclick=()=>$('#galv').classList.remove('on');
+$('#gl').onclick=e=>{const i=e.target.dataset.g;if(i!=null){L={...DEF,...S.gal[i].l};hist=[];render();$('#galv').classList.remove('on');toast('Look loaded')}};
+/* drawing */
+const sz=()=>{const d=Math.min(devicePixelRatio||1,2),r=cv.getBoundingClientRect();cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d)};
+new ResizeObserver(sz).observe($('#cvw'));addEventListener('resize',sz);
+const dk=(c,a)=>{const n=parseInt(c.slice(1),16);return`rgb(${Math.max(0,(n>>16)-a)},${Math.max(0,(n>>8&255)-a)},${Math.max(0,(n&255)-a)})`};
+function eye(c,x,s,t){const sh=val('shadow'),ln=val('liner'),lc=val('eye');
+if(sh){const g=c.createRadialGradient(x,236,4,x,236,38);g.addColorStop(0,sh);g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.globalAlpha=.85;c.beginPath();c.ellipse(x,236,40,22,0,0,6.3);c.fill();c.globalAlpha=1}
+c.save();c.beginPath();c.moveTo(x-30,246);c.quadraticCurveTo(x,222,x+30,246);c.quadraticCurveTo(x,264,x-30,246);c.fillStyle='#fff';c.fill();c.clip();
+c.fillStyle=lc;c.beginPath();c.arc(x,245,15,0,6.3);c.fill();c.fillStyle='#14101a';c.beginPath();c.arc(x,245,7,0,6.3);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(x+5,240,4,0,6.3);c.fill();c.restore();
+c.strokeStyle=ln||'#3a2a30';c.lineWidth=ln?4:2.5;c.lineCap='round';c.beginPath();c.moveTo(x-30,246);c.quadraticCurveTo(x,222,x+30,246);if(ln){c.lineTo(x+s*44,238)}c.stroke();
+const ls=L.lash;if(ls!=='none'){const n=ls==='drama'?8:5,len=ls==='drama'?15:8;c.lineWidth=2;c.strokeStyle='#14101a';c.beginPath();for(let i=0;i<=n;i++){const u=i/n,px=(1-u)*(1-u)*(x-30)+2*u*(1-u)*x+u*u*(x+30),py=(1-u)*(1-u)*246+2*u*(1-u)*222+u*u*246,a=-1.57+(u-.5)*1.5+(s>0?.0:0);c.moveTo(px,py);c.lineTo(px+Math.cos(a)*len*.6+(u-.5)*len,py+Math.sin(a)*len)}c.stroke()}
+c.strokeStyle=dk(val('hair'),20);c.lineWidth=5;c.beginPath();c.moveTo(x-28,214);c.quadraticCurveTo(x,198,x+28,216);c.stroke()}
+function draw(t,dt){const c=cx,k=cv.width/400;c.setTransform(k,0,0,k,0,0);const sk=val('skin'),hr=val('hair');
+const bg=c.createLinearGradient(0,0,0,520);bg.addColorStop(0,'#ffd0e8');bg.addColorStop(1,'#cdb2ff');c.fillStyle=bg;c.fillRect(0,0,400,520);
+for(let i=0;i<22;i++){const x=(i*97)%400,y=(i*61)%520;c.globalAlpha=.3+.7*Math.abs(Math.sin(t/600+i));c.fillStyle='#fff';c.beginPath();c.arc(x,y,1.5+(i%3),0,6.3);c.fill()}c.globalAlpha=1;
+c.fillStyle=hr;c.beginPath();c.ellipse(200,235,138,185,0,0,6.3);c.fill();c.beginPath();c.roundRect(62,235,276,265,40);c.fill();
+c.fillStyle=dk(sk,18);c.fillRect(172,330,56,110);
+const dg=c.createLinearGradient(0,420,0,520);dg.addColorStop(0,'#ff7fb8');dg.addColorStop(1,'#c35bff');c.fillStyle=dg;c.beginPath();c.moveTo(20,520);c.quadraticCurveTo(40,440,165,425);c.quadraticCurveTo(200,458,235,425);c.quadraticCurveTo(360,440,380,520);c.fill();
+c.fillStyle=dk(sk,10);[[100,258],[300,258]].forEach(([x,y])=>{c.beginPath();c.ellipse(x,y,14,24,0,0,6.3);c.fill()});
+c.fillStyle=sk;c.beginPath();c.ellipse(200,250,100,126,0,0,6.3);c.fill();
+const bl=val('blush');if(bl)[140,260].forEach(x=>{const g=c.createRadialGradient(x,302,2,x,302,36);g.addColorStop(0,bl);g.addColorStop(1,'rgba(255,255,255,0)');c.globalAlpha=.75;c.fillStyle=g;c.beginPath();c.ellipse(x,302,38,24,0,0,6.3);c.fill();c.globalAlpha=1});
+eye(c,152,-1,t);eye(c,248,1,t);
+c.strokeStyle=dk(sk,45);c.lineWidth=2.5;c.lineCap='round';c.beginPath();c.moveTo(196,284);c.quadraticCurveTo(190,304,200,308);c.quadraticCurveTo(210,304,204,284);c.stroke();
+const lp=val('lip');c.fillStyle=lp;c.beginPath();c.moveTo(170,338);c.quadraticCurveTo(186,324,200,331);c.quadraticCurveTo(214,324,230,338);c.quadraticCurveTo(200,368,170,338);c.fill();c.strokeStyle=dk(lp,50);c.lineWidth=1.5;c.beginPath();c.moveTo(170,338);c.quadraticCurveTo(200,346,230,338);c.stroke();c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.ellipse(200,349,12,3.5,0,0,6.3);c.fill();
+const gl=val('glit');if(gl){for(let i=0;i<34;i++){const a=i*2.4,r=18+(i*13)%48,x=i%2?248+Math.cos(a)*r*.7:152-Math.cos(a)*r*.7,y=(i%3?236:296)+Math.sin(a)*r*.4;c.globalAlpha=.4+.6*Math.abs(Math.sin(t/300+i));c.fillStyle=gl;c.beginPath();c.arc(x,y,1.6+(i%3)*.7,0,6.3);c.fill()}c.globalAlpha=1}
+c.fillStyle=hr;c.beginPath();c.moveTo(86,262);c.bezierCurveTo(60,110,340,110,314,262);c.bezierCurveTo(306,205,262,172,216,166);c.bezierCurveTo(192,204,140,208,104,240);c.fill();
+const ex=L.extra;if(ex==='tiara'){c.fillStyle='#ffd34d';c.beginPath();c.moveTo(130,150);c.lineTo(150,110);c.lineTo(175,138);c.lineTo(200,92);c.lineTo(225,138);c.lineTo(250,110);c.lineTo(270,150);c.closePath();c.fill();c.fillStyle='#ff4f9a';c.beginPath();c.arc(200,118,8,0,6.3);c.fill()}
+else if(ex==='flower'){[[0,-14],[13,-4],[8,12],[-8,12],[-13,-4]].forEach(([dx,dy])=>{c.fillStyle='#ff8fc2';c.beginPath();c.arc(268+dx,150+dy,11,0,6.3);c.fill()});c.fillStyle='#ffd34d';c.beginPath();c.arc(268,150,8,0,6.3);c.fill()}
+else if(ex==='bow'){c.fillStyle='#ff4f9a';c.beginPath();c.moveTo(200,120);c.lineTo(150,95);c.lineTo(150,145);c.closePath();c.fill();c.beginPath();c.moveTo(200,120);c.lineTo(250,95);c.lineTo(250,145);c.closePath();c.fill();c.fillStyle='#c0236a';c.beginPath();c.arc(200,120,10,0,6.3);c.fill()}
+const er=L.ear;if(er!=='none')[100,300].forEach(x=>{if(er==='pearl'){c.fillStyle='#fff';c.strokeStyle='#ddd';c.beginPath();c.arc(x,292,8,0,6.3);c.fill();c.stroke()}else if(er==='gem'){c.fillStyle='#6bd6ff';c.beginPath();c.moveTo(x,278);c.lineTo(x+9,292);c.lineTo(x,312);c.lineTo(x-9,292);c.closePath();c.fill();c.strokeStyle='#fff';c.stroke()}else{c.strokeStyle='#ffd34d';c.lineWidth=4;c.beginPath();c.arc(x,300,15,0,6.3);c.stroke()}});
+for(const p of pts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=120*dt;p.l-=dt*1.4;c.globalAlpha=Math.max(0,p.l);c.fillStyle=p.c;c.beginPath();c.arc(p.x,p.y,3,0,6.3);c.fill()}c.globalAlpha=1;pts=pts.filter(p=>p.l>0)}
+let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);last=t;try{draw(t,dt)}catch(e){}}
+render();sz();requestAnimationFrame(loop);
+</script></body></html>S
